@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisCrypt: Threat Intelligence Logs</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+<body class="hacker-theme">
+    <div class="scanline"></div>
+    
+    <nav class="top-navbar">
+        <div class="nav-brand" data-text="AegisCrypt">AegisCrypt</div>
+        <div class="nav-links">
+            <a href="/monitor">Monitoring</a>
+            <a href="/threat-history" class="active">Intelligence Logs</a>
+            <a href="/threats">Recent Threats</a>
+            <a href="/blocked">Blocked IPs</a>
+            <a href="/logout" class="nav-logout">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container main-content card-style">
+        <div class="section-header">
+            <span>// THREAT INTELLIGENCE LOGS</span>
+            <span style="color:var(--medium); font-size: 0.8rem;">LATEST 50 DETECTIONS</span>
+        </div>
+        
+        <div class="table-container history-table-wrap">
+            <table id="history-table">
+                <thead>
+                    <tr>
+                        <th>TIME</th>
+                        <th>IP ADDRESS</th>
+                        <th style="text-align:center">SCORE</th>
+                        <th>RISK LEVEL</th>
+                        <th>LOCATION</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body">
+                    <tr><td colspan="6" style="text-align:center;">Loading history...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function riskBadge(risk) {
+            const styles = {
+                'Critical':   'background:rgba(230,57,70,0.2);color:#e63946;border:1px solid #e63946',
+                'Suspicious': 'background:rgba(255,159,28,0.2);color:#ff9f1c;border:1px solid #ff9f1c',
+                'Blocked':     'background:rgba(157,78,221,0.2);color:#bd93f9;border:1px solid #9d4edd',
+                'Safe':    'background:rgba(0,180,216,0.2);color:#00b4d8;border:1px solid #00b4d8',
+            };
+            const style = styles[risk] || styles['Safe'];
+            const label = risk === 'Blocked' ? '🚫 BLOCKED' : risk.toUpperCase();
+            return `<span style="padding:4px 8px;border-radius:4px;font-size:0.75rem;font-weight:700;${style}">${label}</span>`;
+        }
+
+        async function fetchHistory() {
+            try {
+                // Using /api/alerts to get more detailed history entries (up to 50 items)
+                const res = await fetch('/api/alerts');
+                const data = await res.json();
+                const tbody = document.getElementById('history-body');
+                
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No alerts found.</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.map(log => {
+                    const risk = log.threat_level || 'Safe';
+                    let trStyle = '';
+                    if (risk === 'Critical') {
+                        trStyle = 'background:rgba(230,57,70,0.05); border-left: 4px solid var(--high);';
+                    } else if (risk === 'Blocked') {
+                        trStyle = 'background:rgba(157,78,221,0.05); border-left: 4px solid var(--blocked);';
+                    } else if (risk === 'Suspicious') {
+                        trStyle = 'background:rgba(255,159,28,0.05); border-left: 4px solid var(--medium);';
+                    }
+                    
+                    return `
+                        <tr style="${trStyle}">
+                            <td style="color:var(--muted);">${(log.timestamp||'').split(' ')[1] || log.timestamp || '--'}</td>
+                            <td style="font-weight:bold; color:var(--accent); font-family:var(--font-mono);">${log.ip || '--'}</td>
+                            <td style="text-align:center; font-weight:bold; color:var(--accent);">${log.score ?? 0}</td>
+                            <td>${riskBadge(risk)}</td>
+                            <td style="font-size: 0.8rem; color: #888;">${log.location || '--'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error("Failed to fetch history:", err);
+            }
+        }
+
+        // Fetch on load
+        window.addEventListener('DOMContentLoaded', fetchHistory);
+    </script>
+</body>
+</html>

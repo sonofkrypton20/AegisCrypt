@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisCrypt: Cyber Threat Monitoring & Analysis System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body class="hacker-theme">
+    <div class="scanline"></div>
+    
+    <nav class="top-navbar">
+        <div class="nav-brand" data-text="AegisCrypt">AegisCrypt</div>
+        <div class="nav-links">
+            <a href="/monitor" class="active">Monitoring</a>
+            <a href="/threat-history">Intelligence Logs</a>
+            <a href="/threats">Recent Threats</a>
+            <a href="/blocked">Blocked IPs</a>
+            <div style="margin: 0 10px; display:flex; gap:10px; border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding: 0 15px;">
+                <button id="btn-start" style="font-family:var(--font-mono); font-size:0.75rem; background:transparent; border:1px solid var(--accent); color:var(--accent); padding: 4px 12px; cursor:pointer; border-radius:4px;" onmouseover="this.style.background='rgba(100,255,218,0.1)'" onmouseout="this.style.background='transparent'">▶ ACTIVATE</button>
+                <button id="btn-stop" style="font-family:var(--font-mono); font-size:0.75rem; background:transparent; border:1px solid var(--high); color:var(--high); padding: 4px 12px; cursor:pointer; border-radius:4px;" onmouseover="this.style.background='rgba(230,57,70,0.1)'" onmouseout="this.style.background='transparent'">🛑 SHUTDOWN</button>
+                <span id="session-status" style="font-size:0.7rem; color:var(--muted); padding-left:10px; font-weight:700;">IDLE</span>
+            </div>
+            <a href="/logout" class="nav-logout">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container main-content">
+        <div id="intrusion-alert" class="alert-banner hidden">
+            <span class="flash">🚨 INTRUSION DETECTED 🚨</span>
+        </div>
+
+        <div class="dashboard-grid" style="grid-template-columns: 1fr 400px; height: auto; gap: 20px;">
+            <!-- Left Column: Charts + Logs -->
+            <div class="left-col" style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <!-- TOP: Charts Section -->
+                <section class="charts-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 0;">
+                    <div class="chart-card card-style">
+                        <h2>// THREAT DISTRIBUTION</h2>
+                        <canvas id="attackFreqChart"></canvas>
+                    </div>
+                    <div class="chart-card card-style">
+                        <h2>// ACTIVITY TREND</h2>
+                        <canvas id="eventTimelineChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- BOTTOM: Logs Section -->
+                <section class="logs-section card-style" style="flex-grow: 1;">
+                    <div class="section-header">
+                        <span>// OPERATIONAL LOGS</span>
+                        <span id="last-update" style="font-size: 0.75rem; color: var(--muted);">INITIALIZING...</span>
+                    </div>
+                    <div class="table-container" style="height: 450px; overflow-y: auto;">
+                        <table id="log-table">
+                            <thead>
+                                <tr>
+                                    <th>TIME</th>
+                                    <th>IP ADDRESS</th>
+                                    <th style="text-align:center">SCORE</th>
+                                    <th>RISK LEVEL</th>
+                                    <th>LOCATION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="log-body">
+                                <!-- Logs will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Geolocation Map -->
+            <section class="right-col">
+                <div class="card-style" style="height: 100%; display: flex; flex-direction: column; padding: 10px;">
+                    <div class="section-header" style="margin-bottom: 10px; border-bottom: none; padding-left: 10px;">
+                        <span>// THREAT GEOLOCATION</span>
+                    </div>
+                    <div id="map" style="flex-grow: 1; min-height: 500px;"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- AI Chatbot Interface -->
+    <div class="chatbot-wrapper">
+        <button id="chatbot-toggle" title="Open Security AI">
+            <span class="chat-icon">💬</span>
+            <span class="chat-text">AI ASSIST</span>
+        </button>
+        
+        <div id="chatbot-window" class="chat-hidden">
+            <div class="chat-header">
+                <h3>// AEGISCRYPT_INTELLIGENCE_CORE</h3>
+                <button id="chat-close">&times;</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+                <div class="message bot">
+                    <div class="bubble">System terminal online. How can I assist with your network security query, Admin?</div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Enter query..." autocomplete="off">
+                <button id="chat-send">SEND</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Chatbot CSS Overlay */
+        .chatbot-wrapper {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            z-index: 2000;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        #chatbot-toggle {
+            background: var(--bg2);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        #chatbot-toggle:hover {
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--accent);
+            transform: translateY(-2px);
+        }
+
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            transform-origin: bottom right;
+            border-radius: 8px;
+        }
+
+        .chat-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.9) translateY(10px);
+        }
+
+        .chat-header {
+            background: rgba(0, 255, 65, 0.1);
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.3);
+        }
+
+        .chat-header h3 {
+            font-size: 0.8rem;
+            margin: 0;
+            color: var(--accent);
+            letter-spacing: 1px;
+        }
+
+        #chat-close {
+            background: none;
+            border: none;
+            color: #FF4444;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 80%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.bot { align-self: flex-start; }
+        .message.user { align-self: flex-end; }
+
+        .bubble {
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .bot .bubble {
+            background: rgba(100, 255, 218, 0.05);
+            border: 1px solid rgba(100, 255, 218, 0.2);
+            color: var(--accent);
+        }
+
+        .user .bubble {
+            background: var(--accent);
+            border: 1px solid var(--accent);
+            color: var(--bg);
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid rgba(0, 255, 65, 0.2);
+        }
+
+        #chat-input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px;
+            font-family: inherit;
+            border-radius: 4px;
+        }
+
+        #chat-send {
+            background: var(--accent);
+            border: none;
+            color: var(--bg);
+            padding: 0 15px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        /* Scrollbar theme */
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-track { background: transparent; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--accent); }
+    </style>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script>
+        // Chatbot Frontend Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggleBtn = document.getElementById('chatbot-toggle');
+            const chatWindow = document.getElementById('chatbot-window');
+            const closeBtn = document.getElementById('chat-close');
+            const sendBtn = document.getElementById('chat-send');
+            const input = document.getElementById('chat-input');
+            const messages = document.getElementById('chat-messages');
+
+            toggleBtn.addEventListener('click', () => {
+                chatWindow.classList.toggle('chat-hidden');
+            });
+
+            closeBtn.addEventListener('click', () => {
+                chatWindow.classList.add('chat-hidden');
+            });
+
+            const addMessage = (text, sender) => {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `message ${sender}`;
+                msgDiv.innerHTML = `<div class="bubble">${text}</div>`;
+                messages.appendChild(msgDiv);
+                messages.scrollTop = messages.scrollHeight;
+            };
+
+            const handleSend = async () => {
+                const text = input.value.trim();
+                if (!text) return;
+
+                addMessage(text, 'user');
+                input.value = '';
+
+                try {
+                    const response = await fetch('/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: text })
+                    });
+                    const data = await response.json();
+                    addMessage(data.reply, 'bot');
+                } catch (error) {
+                    addMessage('Critical Error: Failed to communicate with AI core.', 'bot');
+                }
+            };
+
+            sendBtn.addEventListener('click', handleSend);
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleSend();
+            });
+        });
+    </script>
+</body>
+</html>

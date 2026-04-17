@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetSentrix Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="scanline"></div>
+<header>
+  <div class="logo">
+    <span class="bracket">[</span>Net<span class="accent">Sentrix</span><span class="bracket">]</span>
+    <span class="subtitle">Intrusion Detection System</span>
+  </div>
+  <div class="status-bar">
+    <span class="dot pulse"></span>
+    <span id="status-text">MONITORING ACTIVE</span>
+    <span class="sep">|</span>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">TOTAL EVENTS</div>
+    <div class="stat-val" id="s-total">0</div>
+  </div>
+  <div class="stat-card normal">
+    <div class="stat-label">NORMAL</div>
+    <div class="stat-val" id="s-normal">0</div>
+  </div>
+  <div class="stat-card suspicious">
+    <div class="stat-label">SUSPICIOUS</div>
+    <div class="stat-val" id="s-suspicious">0</div>
+  </div>
+  <div class="stat-card high-risk">
+    <div class="stat-label">HIGH RISK</div>
+    <div class="stat-val" id="s-high">0</div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <section class="panel" id="logs-panel">
+    <div class="panel-header">
+      <span class="panel-title">// LIVE EVENT FEED</span>
+      <span class="panel-tag">AUTO-REFRESH 5s</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>TIMESTAMP</th><th>IP ADDRESS</th><th>USER</th><th>LOCATION</th><th>FAILS</th><th>SCORE</th><th>THREAT</th></tr>
+        </thead>
+        <tbody id="logs-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="alerts-panel">
+    <div class="panel-header">
+      <span class="panel-title">// THREAT ALERTS</span>
+      <span class="blink-red">● LIVE</span>
+    </div>
+    <div id="alerts-list"></div>
+  </section>
+</div>
+
+<div class="chart-panel">
+  <div class="panel-header"><span class="panel-title">// THREAT DISTRIBUTION</span></div>
+  <div class="bar-chart" id="bar-chart"></div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

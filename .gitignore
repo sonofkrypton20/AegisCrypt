@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+scratch/
+encrypted/
+keys/
+uploads/
+logs.txt
+.gemini/
+.vscode/
+.env
